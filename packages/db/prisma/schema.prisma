@@ -1,0 +1,12 @@
+// Tables arrive in milestone 2 (raw_events, events) and 3 (domain tables).
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

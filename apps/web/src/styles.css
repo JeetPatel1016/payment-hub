@@ -1,0 +1,51 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1f2328;
+  background: #f6f8fa;
+}
+
+body {
+  margin: 0;
+}
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.muted {
+  color: #59636e;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #d1d9e0;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+}
+
+.components {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.components li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-top: 1px solid #eff2f5;
+}
+
+.status {
+  font-weight: 600;
+}
+
+.status-up {
+  color: #1a7f37;
+}
+
+.status-down {
+  color: #d1242f;
+}

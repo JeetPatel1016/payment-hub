@@ -1,0 +1,32 @@
+{
+  "name": "payment-hub",
+  "private": true,
+  "description": "Multi-provider payment event hub: unreliable webhooks in, exactly-once domain updates out.",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "build:packages": "pnpm --filter \"./packages/*\" -r build",
+    "dev": "pnpm build:packages && pnpm --filter \"./apps/*\" --parallel dev",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @payment-hub/db generate",
+    "db:migrate": "pnpm --filter @payment-hub/db migrate:dev"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "~8.74.0"
+  }
+}

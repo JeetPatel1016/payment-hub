@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm blocks dependency install scripts by default. Prisma needs its
+# postinstall to fetch the schema engine used by `prisma migrate`.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true

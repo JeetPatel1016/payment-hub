@@ -1,0 +1,147 @@
+name: payment-hub
+
+# `docker compose up --build --wait` starts everything and returns once every
+# service reports healthy. Host ports and credentials can be overridden via .env.
+
+# api, worker, simulator and migrate share one image target; BuildKit builds it
+# once and each service gets its own tag from the cache.
+x-node-service: &node-service
+  build:
+    context: .
+    target: node
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+x-app-env: &app-env
+  NODE_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-paymenthub}:${POSTGRES_PASSWORD:-paymenthub}@postgres:5432/${POSTGRES_DB:-paymenthub}
+  REDIS_URL: redis://redis:6379
+
+# Node 26 ships fetch, so the probe needs no curl in the image.
+x-node-healthcheck: &node-healthcheck
+  interval: 5s
+  timeout: 3s
+  retries: 10
+  start_period: 10s
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-paymenthub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paymenthub}
+      POSTGRES_DB: ${POSTGRES_DB:-paymenthub}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    # AOF persistence: queued jobs survive a Redis restart.
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: apply Prisma migrations before any app starts.
+  migrate:
+    <<: *node-service
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /repo/packages/db
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    environment:
+      <<: *app-env
+
+  api:
+    <<: *node-service
+    command: ['node', 'apps/api/dist/main.js']
+    environment:
+      <<: *app-env
+      PORT: 3000
+    ports:
+      - '${API_PORT:-3000}:3000'
+    healthcheck:
+      <<: *node-healthcheck
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/health/ready').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+
+  worker:
+    <<: *node-service
+    command: ['node', 'apps/worker/dist/main.js']
+    environment:
+      <<: *app-env
+      PORT: 3001
+    ports:
+      - '${WORKER_PORT:-3001}:3001'
+    healthcheck:
+      <<: *node-healthcheck
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3001/health/ready').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+
+  simulator:
+    <<: *node-service
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ['node', 'apps/simulator/dist/main.js']
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: 3002
+    ports:
+      - '${SIMULATOR_PORT:-3002}:3002'
+    healthcheck:
+      <<: *node-healthcheck
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3002/health/ready').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1/nginx-health']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
+  redis-data:
