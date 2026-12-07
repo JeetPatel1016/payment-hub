@@ -7,3 +7,9 @@ packages:
 allowBuilds:
   '@prisma/engines': true
   prisma: true
+  # Optional native add-ons and version checks (BullMQ, Testcontainers).
+  # Each has a pure-JS fallback, so their install scripts stay off.
+  cpu-features: false
+  msgpackr-extract: false
+  protobufjs: false
+  ssh2: false

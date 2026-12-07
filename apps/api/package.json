@@ -9,17 +9,22 @@
     "dev": "nest start --watch",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
+    "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
     "@nestjs/terminus": "^12.2.0",
     "@payment-hub/db": "workspace:*",
+    "@payment-hub/providers": "workspace:*",
     "@payment-hub/server-kit": "workspace:*",
     "@payment-hub/shared": "workspace:*",
+    "bullmq": "^6.7.13",
+    "express": "^5.3.0",
     "nestjs-pino": "^5.3.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
@@ -29,9 +34,13 @@
     "@nestjs/cli": "^12.0.15",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.6.3",
+    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/redis": "^12.2.2",
     "@types/express": "^5.0.6",
     "@types/supertest": "^7.2.1",
+    "stripe": "^23.2.0",
     "supertest": "^7.3.2",
+    "testcontainers": "^12.2.2",
     "vitest": "^5.1.2"
   }
 }

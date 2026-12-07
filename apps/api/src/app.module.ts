@@ -7,6 +7,7 @@ import {
   createLoggerModule,
 } from '@payment-hub/server-kit';
 import { envSchema } from './config/env.js';
+import { WebhooksModule } from './webhooks/webhooks.module.js';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { envSchema } from './config/env.js';
     DatabaseModule,
     RedisModule,
     HealthModule.forRoot({ checks: ['database', 'redis'] }),
+    WebhooksModule,
   ],
 })
 export class AppModule {}

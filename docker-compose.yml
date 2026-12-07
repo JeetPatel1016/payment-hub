@@ -24,6 +24,12 @@ x-app-env: &app-env
   DATABASE_URL: postgresql://${POSTGRES_USER:-paymenthub}:${POSTGRES_PASSWORD:-paymenthub}@postgres:5432/${POSTGRES_DB:-paymenthub}
   REDIS_URL: redis://redis:6379
 
+# Local test values so a clean checkout runs. Not real credentials: override in
+# .env with your Stripe CLI secret (whsec_...) for milestone 6.
+x-webhook-secrets:
+  stripe: &stripe-secret ${STRIPE_WEBHOOK_SECRET:-whsec_local_dev_only}
+  razorpay: &razorpay-secret ${RAZORPAY_WEBHOOK_SECRET:-razorpay_local_dev_only}
+
 # Node 26 ships fetch, so the probe needs no curl in the image.
 x-node-healthcheck: &node-healthcheck
   interval: 5s
@@ -80,6 +86,8 @@ services:
     environment:
       <<: *app-env
       PORT: 3000
+      STRIPE_WEBHOOK_SECRET: *stripe-secret
+      RAZORPAY_WEBHOOK_SECRET: *razorpay-secret
     ports:
       - '${API_PORT:-3000}:3000'
     healthcheck:
@@ -116,6 +124,8 @@ services:
       NODE_ENV: production
       LOG_LEVEL: ${LOG_LEVEL:-info}
       PORT: 3002
+      API_URL: http://api:3000
+      RAZORPAY_WEBHOOK_SECRET: *razorpay-secret
     ports:
       - '${SIMULATOR_PORT:-3002}:3002'
     healthcheck:

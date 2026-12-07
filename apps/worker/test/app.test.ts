@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { PrismaService, REDIS } from '@payment-hub/server-kit';
+import { getQueueToken } from '@nestjs/bullmq';
+import { EVENTS_QUEUE, PrismaService, REDIS } from '@payment-hub/server-kit';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
@@ -16,6 +17,8 @@ describe('AppModule', () => {
       .useValue({ $queryRaw: async () => [1] })
       .overrideProvider(REDIS)
       .useValue({ ping: async () => 'PONG', quit: async () => 'OK' })
+      .overrideProvider(getQueueToken(EVENTS_QUEUE))
+      .useValue({ add: async () => ({}), addBulk: async () => [] })
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     await app.init();
