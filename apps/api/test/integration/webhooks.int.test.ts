@@ -87,7 +87,7 @@ describe('POST /webhooks/:provider', () => {
 
   beforeEach(async () => {
     vi.restoreAllMocks();
-    await prisma.$executeRaw`TRUNCATE raw_events, events`;
+    await prisma.$executeRaw`TRUNCATE raw_events, event_attempts, events`;
     await queue.obliterate({ force: true });
   });
 

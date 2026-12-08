@@ -419,6 +419,9 @@ importers:
       '@payment-hub/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@payment-hub/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
       '@payment-hub/server-kit':
         specifier: workspace:*
         version: link:../../packages/server-kit
@@ -450,6 +453,12 @@ importers:
       '@nestjs/testing':
         specifier: ^12.6.3
         version: 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(@nestjs/platform-express@12.6.3)
+      '@testcontainers/postgresql':
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)
+      '@testcontainers/redis':
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
@@ -459,6 +468,9 @@ importers:
       supertest:
         specifier: ^7.3.2
         version: 7.3.2
+      testcontainers:
+        specifier: ^12.2.2
+        version: 12.2.2(bare-buffer@3.7.4)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
@@ -480,6 +492,9 @@ importers:
 
   packages/providers:
     dependencies:
+      '@payment-hub/shared':
+        specifier: workspace:*
+        version: link:../shared
       stripe:
         specifier: ^23.2.0
         version: 23.2.0(@types/node@26.6.11)

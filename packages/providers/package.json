@@ -2,7 +2,7 @@
   "name": "@payment-hub/providers",
   "version": "0.0.0",
   "private": true,
-  "description": "Provider adapters: signature verification, envelope parsing and (later) normalization. Server-only.",
+  "description": "Provider adapters: signature verification, envelope parsing and normalization. Server-only.",
   "type": "module",
   "exports": {
     ".": {
@@ -16,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@payment-hub/shared": "workspace:*",
     "stripe": "^23.2.0",
     "zod": "^4.6.7"
   },

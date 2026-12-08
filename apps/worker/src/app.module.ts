@@ -8,6 +8,8 @@ import {
   createLoggerModule,
 } from '@payment-hub/server-kit';
 import { envSchema } from './config/env.js';
+import { EventsProcessor } from './processing/events.processor.js';
+import { ProcessingService } from './processing/processing.service.js';
 import { EnqueueSweeper } from './sweep/enqueue-sweeper.js';
 
 @Module({
@@ -19,6 +21,6 @@ import { EnqueueSweeper } from './sweep/enqueue-sweeper.js';
     EventsQueueModule,
     HealthModule.forRoot({ checks: ['database', 'redis'] }),
   ],
-  providers: [EnqueueSweeper],
+  providers: [ProcessingService, EventsProcessor, EnqueueSweeper],
 })
 export class AppModule {}

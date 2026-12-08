@@ -11,24 +11,53 @@ datasource db {
 
 /// What happened to one HTTP delivery.
 enum DeliveryOutcome {
-  accepted          // first delivery of this provider event: an event row was created
-  duplicate         // the provider event was already stored; nothing new happens
+  accepted // first delivery of this provider event: an event row was created
+  duplicate // the provider event was already stored; nothing new happens
   invalid_signature // rejected with 400, never processed
-  malformed         // signature valid, but no usable event id / type / time; rejected with 400
+  malformed // signature valid, but no usable event id / type / time; rejected with 400
 
   @@map("delivery_outcome")
 }
 
-/// Processing state of a unique provider event. Transitions arrive in milestone 3.
+/// Processing state of a unique provider event. Every change happens in the
+/// same transaction as the work it describes, so there is no "processing" state:
+/// a crash mid-way leaves the event exactly as it was.
 enum EventStatus {
-  received
-  processing
+  received // stored, waiting for its first attempt
+  processed // effects applied
+  ignored // nothing to apply: a type we do not handle, or stale
+  parked // waits for an event it depends on (e.g. a refund before its payment)
+  failed // last attempt failed; a retry is scheduled
+  dead // gave up: the dead-letter queue (replayable in milestone 5)
+
+  @@map("event_status")
+}
+
+enum AttemptOutcome {
   processed
+  ignored
   parked
   failed
   dead
 
-  @@map("event_status")
+  @@map("attempt_outcome")
+}
+
+enum OrderStatus {
+  paid
+  failed
+  partially_refunded
+  refunded
+  disputed
+
+  @@map("order_status")
+}
+
+enum SubscriptionStatus {
+  active
+  canceled
+
+  @@map("subscription_status")
 }
 
 /// One row per HTTP delivery, including duplicates and rejects: the audit trail
@@ -59,7 +88,7 @@ model Event {
   id              String      @id @default(uuid(7)) @db.Uuid
   provider        String
   providerEventId String      @map("provider_event_id")
-  /// The provider's own type string; the normalized type is added in milestone 3.
+  /// The provider's own type string, e.g. `payment_intent.succeeded`.
   type            String
   occurredAt      DateTime    @map("occurred_at") @db.Timestamptz(3)
   payload         Json
@@ -68,9 +97,84 @@ model Event {
   lastError       String?     @map("last_error")
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deliveries      RawEvent[]
+
+  // Filled in by the worker when it normalizes the event (null for ignored types).
+  normalizedType String? @map("normalized_type")
+  /// The payment, refund, subscription or invoice the event is about.
+  objectRef      String? @map("object_ref")
+  /// The payment a refund or dispute belongs to; parked events wait for it.
+  parentRef      String? @map("parent_ref")
+  customerRef    String? @map("customer_ref")
+  amountMinor    BigInt? @map("amount_minor")
+  currency       String?
+
+  deliveries RawEvent[]
+  attemptLog EventAttempt[]
 
   @@unique([provider, providerEventId])
   @@index([status, createdAt])
   @@map("events")
+}
+
+/// One row per processing attempt: the history shown on the event detail page.
+model EventAttempt {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  eventId    String         @map("event_id") @db.Uuid
+  event      Event          @relation(fields: [eventId], references: [id])
+  number     Int
+  outcome    AttemptOutcome
+  /// The error, or why the event was ignored or parked.
+  detail     String?
+  startedAt  DateTime       @map("started_at") @db.Timestamptz(3)
+  finishedAt DateTime       @default(now()) @map("finished_at") @db.Timestamptz(3)
+
+  @@unique([eventId, number])
+  @@map("event_attempts")
+}
+
+// ---- Domain state, derived only from processed events. Money is integer minor units.
+
+/// One row per provider payment (Stripe PaymentIntent, Razorpay payment).
+model Order {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  provider      String
+  paymentRef    String      @map("payment_ref")
+  customerRef   String?     @map("customer_ref")
+  amountMinor   BigInt      @map("amount_minor")
+  refundedMinor BigInt      @default(0) @map("refunded_minor")
+  currency      String
+  status        OrderStatus
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([provider, paymentRef])
+  @@map("orders")
+}
+
+model Subscription {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  provider        String
+  subscriptionRef String             @map("subscription_ref")
+  customerRef     String?            @map("customer_ref")
+  status          SubscriptionStatus
+  /// occurredAt of the last event applied; older events are ignored as stale.
+  lastEventAt     DateTime           @map("last_event_at") @db.Timestamptz(3)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([provider, subscriptionRef])
+  @@map("subscriptions")
+}
+
+/// Net amount paid per customer and currency: captured payments minus refunds.
+model CustomerBalance {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  provider     String
+  customerRef  String   @map("customer_ref")
+  currency     String
+  balanceMinor BigInt   @default(0) @map("balance_minor")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([provider, customerRef, currency])
+  @@map("customer_balances")
 }

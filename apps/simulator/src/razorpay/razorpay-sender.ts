@@ -39,6 +39,7 @@ export class RazorpaySender {
             entity: 'payment',
             amount: 50000, // paise: INR 500.00
             currency: 'INR',
+            customer_id: 'cust_simulator01',
             status: 'captured',
             method: 'upi',
             captured: true,

@@ -5,6 +5,7 @@ import { EVENTS_QUEUE, PrismaService, REDIS } from '@payment-hub/server-kit';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
+import { EventsProcessor } from '../src/processing/events.processor.js';
 
 // Wiring test: the real AppModule with Postgres and Redis replaced by fakes.
 // Live dependencies are exercised by the compose smoke test in CI.
@@ -19,6 +20,9 @@ describe('AppModule', () => {
       .useValue({ ping: async () => 'PONG', quit: async () => 'OK' })
       .overrideProvider(getQueueToken(EVENTS_QUEUE))
       .useValue({ add: async () => ({}), addBulk: async () => [] })
+      // A plain value has no @Processor metadata, so no BullMQ worker connects.
+      .overrideProvider(EventsProcessor)
+      .useValue({})
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     await app.init();

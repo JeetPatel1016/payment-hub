@@ -1,3 +1,6 @@
+import type { NormalizedEvent } from '@payment-hub/shared';
+import { z } from 'zod';
+
 export const PROVIDER_NAMES = ['stripe', 'razorpay'] as const;
 export type ProviderName = (typeof PROVIDER_NAMES)[number];
 
@@ -30,6 +33,34 @@ export interface ProviderAdapter {
 
 export class MalformedPayloadError extends Error {
   override readonly name = 'MalformedPayloadError';
+}
+
+/**
+ * Maps one provider event to the internal model. Returns null for event types
+ * the hub does not handle; throws MalformedPayloadError if a handled type does
+ * not have the expected shape (retrying cannot fix that).
+ */
+export type Normalizer = (type: string, payload: unknown) => NormalizedEvent | null;
+
+/**
+ * Stripe `metadata` / Razorpay `notes`. Razorpay sends an empty array instead
+ * of an empty object, and either may be missing.
+ */
+export const metadataSchema = z
+  .union([z.record(z.string(), z.coerce.string()), z.array(z.unknown())])
+  .nullish()
+  .transform((value): Record<string, string> => (value && !Array.isArray(value) ? value : {}));
+
+export function parseShape<T extends z.ZodType>(
+  schema: T,
+  value: unknown,
+  what: string,
+): z.infer<T> {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new MalformedPayloadError(`Unexpected ${what}: ${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
 }
 
 export function singleHeader(headers: WebhookHeaders, name: string): string | undefined {

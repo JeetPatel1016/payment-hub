@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
+    exclude: ['test/integration/**'],
     // AppModule validates the environment when it is imported.
     env: {
       PORT: '3999',
